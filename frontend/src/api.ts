@@ -12,6 +12,7 @@ export interface Product {
   price: number;
   category: string;
   description: string;
+  discountPercent: number;
 }
 
 export interface CreateProductData {
@@ -19,7 +20,13 @@ export interface CreateProductData {
   price: number;
   category: string;
   description: string;
+  discountPercent?: number;
 }
+
+// Helper function to calculate final price after discount
+export const calculateFinalPrice = (price: number, discountPercent: number): number => {
+  return Number((price * (1 - discountPercent / 100)).toFixed(2));
+};
 
 export interface GetProductsParams {
   page?: number;

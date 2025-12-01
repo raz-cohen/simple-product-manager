@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct, useBulkUpdatePrice } from '../api';
+import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct, useBulkUpdatePrice, calculateFinalPrice } from '../api';
 import type { Product } from '../api';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Edit, Trash2, Plus, X, Percent } from 'lucide-react';
@@ -14,14 +14,19 @@ interface ProductFormProps {
 }
 
 const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCancel }) => {
-  const { register, handleSubmit, formState: { errors } } = useForm<CreateProductData>({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<CreateProductData>({
     defaultValues: initialData || {
       name: '',
       price: 0,
       category: '',
       description: '',
+      discountPercent: 0,
     }
   });
+
+  const price = watch('price');
+  const discountPercent = watch('discountPercent');
+  const finalPrice = calculateFinalPrice(price || 0, discountPercent || 0);
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -41,6 +46,19 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
             <input type="number" step="0.01" {...register('price', { required: 'Price is required', min: 0, valueAsNumber: true })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2" />
              {errors.price && <span className="text-red-500 text-sm">{errors.price.message}</span>}
           </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Discount %</label>
+            <input type="number" step="0.01" min="0" max="100" {...register('discountPercent', { min: 0, max: 100, valueAsNumber: true })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2" placeholder="0" />
+             {errors.discountPercent && <span className="text-red-500 text-sm">{errors.discountPercent.message}</span>}
+          </div>
+          {discountPercent > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+              <p className="text-sm text-gray-600">
+                Final Price: <span className="font-bold text-blue-600">${finalPrice.toFixed(2)}</span>
+                {' '}(${price?.toFixed(2)} - {discountPercent}%)
+              </p>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700">Category</label>
             <input {...register('category', { required: 'Category is required' })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2" />
@@ -93,8 +111,8 @@ export const AdminDashboard: React.FC = () => {
 
   const handleBulkUpdate = () => {
     if (selectedIds.length === 0) return;
-    if (discountPercent <= 0 || discountPercent > 100) {
-        alert("Please enter a valid discount percentage (1-100).");
+    if (discountPercent < 0 || discountPercent > 100) {
+        alert("Please enter a valid discount percentage (0-100).");
         return;
     }
 
@@ -104,6 +122,19 @@ export const AdminDashboard: React.FC = () => {
             setDiscountPercent(0);
             setIsBulkMode(false);
             alert("Bulk update successful!");
+        }
+    });
+  };
+
+  const handleRemoveDiscount = () => {
+    if (selectedIds.length === 0) return;
+
+    bulkUpdateMutation.mutate({ ids: selectedIds, discountPercent: 0 }, {
+        onSuccess: () => {
+            setSelectedIds([]);
+            setDiscountPercent(0);
+            setIsBulkMode(false);
+            alert("Discount removed successfully!");
         }
     });
   };
@@ -160,28 +191,39 @@ export const AdminDashboard: React.FC = () => {
       </header>
 
       {isBulkMode && (
-        <div className="mb-6 bg-blue-50 border border-blue-200 p-4 rounded-lg flex items-center justify-between">
-            <div className="flex items-center gap-4">
-                <span className="font-medium text-blue-900">{selectedIds.length} products selected</span>
-                <div className="flex items-center gap-2">
-                    <label className="text-sm text-blue-800">Discount %:</label>
-                    <input 
-                        type="number" 
-                        min="1" 
-                        max="100" 
-                        value={discountPercent} 
-                        onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                        className="w-20 px-2 py-1 border border-blue-300 rounded focus:outline-none focus:border-blue-500" 
-                    />
+        <div className="mb-6 bg-blue-50 border border-blue-200 p-4 rounded-lg">
+            <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-4">
+                    <span className="font-medium text-blue-900">{selectedIds.length} products selected</span>
+                    <div className="flex items-center gap-2">
+                        <label className="text-sm text-blue-800">Discount %:</label>
+                        <input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            value={discountPercent} 
+                            onChange={(e) => setDiscountPercent(Number(e.target.value))}
+                            className="w-20 px-2 py-1 border border-blue-300 rounded focus:outline-none focus:border-blue-500" 
+                        />
+                    </div>
+                </div>
+                <div className="flex gap-2">
+                    <button 
+                        onClick={handleRemoveDiscount}
+                        disabled={selectedIds.length === 0 || bulkUpdateMutation.isPending}
+                        className="bg-gray-600 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
+                        Remove Discount
+                    </button>
+                    <button 
+                        onClick={handleBulkUpdate}
+                        disabled={selectedIds.length === 0 || bulkUpdateMutation.isPending}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
+                        {bulkUpdateMutation.isPending ? 'Updating...' : 'Apply Discount'}
+                    </button>
                 </div>
             </div>
-            <button 
-                onClick={handleBulkUpdate}
-                disabled={selectedIds.length === 0 || bulkUpdateMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-            >
-                {bulkUpdateMutation.isPending ? 'Updating...' : 'Apply Discount'}
-            </button>
         </div>
       )}
 
@@ -202,6 +244,8 @@ export const AdminDashboard: React.FC = () => {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Discount</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Final Price</th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
@@ -221,6 +265,24 @@ export const AdminDashboard: React.FC = () => {
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{product.name}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.category}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${product.price.toFixed(2)}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {product.discountPercent > 0 ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                      {product.discountPercent}% off
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">—</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {product.discountPercent > 0 ? (
+                    <span className="font-bold text-blue-600">
+                      ${calculateFinalPrice(product.price, product.discountPercent).toFixed(2)}
+                    </span>
+                  ) : (
+                    <span className="text-gray-900">${product.price.toFixed(2)}</span>
+                  )}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button 
                     onClick={() => { setEditingProduct(product); setIsFormOpen(true); }}

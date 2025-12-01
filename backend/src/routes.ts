@@ -7,6 +7,7 @@ const productSchema = z.object({
   price: z.number().positive(),
   category: z.string().min(1),
   description: z.string(),
+  discountPercent: z.number().min(0).max(100).optional(),
 });
 
 const bulkUpdateSchema = z.object({

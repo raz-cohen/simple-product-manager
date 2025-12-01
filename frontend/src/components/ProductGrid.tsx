@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { calculateFinalPrice } from '../api';
 
 interface Product {
   id: string;
@@ -7,6 +8,7 @@ interface Product {
   price: number;
   category: string;
   description: string;
+  discountPercent: number;
 }
 
 interface ProductGridProps {
@@ -33,9 +35,25 @@ export const ProductGrid: React.FC<ProductGridProps> = React.memo(({ products })
           <div className="p-4 flex-1 flex flex-col">
             <h3 className="font-semibold text-lg text-gray-900 mb-1">{product.name}</h3>
             <p className="text-sm text-gray-500 mb-2">{product.category}</p>
-            <div className="mt-auto flex justify-between items-center">
-              <span className="font-bold text-xl text-blue-600">${product.price.toFixed(2)}</span>
-              <span className="text-xs text-blue-500 hover:underline">View Details</span>
+            <div className="mt-auto">
+              {product.discountPercent > 0 ? (
+                <div className="mb-2">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-gray-400 line-through text-sm">${product.price.toFixed(2)}</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                      {product.discountPercent}% off
+                    </span>
+                  </div>
+                  <span className="font-bold text-xl text-blue-600">
+                    ${calculateFinalPrice(product.price, product.discountPercent).toFixed(2)}
+                  </span>
+                </div>
+              ) : (
+                <span className="font-bold text-xl text-blue-600">${product.price.toFixed(2)}</span>
+              )}
+              <div className="mt-2 text-right">
+                <span className="text-xs text-blue-500 hover:underline">View Details</span>
+              </div>
             </div>
           </div>
         </Link>

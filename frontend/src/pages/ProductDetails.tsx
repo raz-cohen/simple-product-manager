@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useProduct } from '../api';
+import { useProduct, calculateFinalPrice } from '../api';
 import { ArrowLeft } from 'lucide-react';
 
 export const ProductDetails: React.FC = () => {
@@ -32,7 +32,21 @@ export const ProductDetails: React.FC = () => {
           </p>
           <div className="mt-auto pt-6 border-t border-gray-100">
             <p className="text-sm text-gray-500">Price</p>
-            <p className="text-4xl font-bold text-blue-600">${product.price.toFixed(2)}</p>
+            {product.discountPercent > 0 ? (
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <span className="text-2xl text-gray-400 line-through">${product.price.toFixed(2)}</span>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                    {product.discountPercent}% off
+                  </span>
+                </div>
+                <p className="text-4xl font-bold text-blue-600">
+                  ${calculateFinalPrice(product.price, product.discountPercent).toFixed(2)}
+                </p>
+              </div>
+            ) : (
+              <p className="text-4xl font-bold text-blue-600">${product.price.toFixed(2)}</p>
+            )}
           </div>
         </div>
       </div>

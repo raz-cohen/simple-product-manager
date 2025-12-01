@@ -6,9 +6,12 @@ export interface Product {
   price: number;
   category: string;
   description: string;
+  discountPercent: number;
 }
 
-export type CreateProductData = Omit<Product, 'id'>;
+export type CreateProductData = Omit<Product, 'id' | 'discountPercent'> & {
+  discountPercent?: number;
+};
 
 interface GetProductsOptions {
   page: number;
@@ -29,6 +32,7 @@ class Store {
         price: parseFloat(faker.commerce.price()),
         category: faker.commerce.department(),
         description: faker.commerce.productDescription(),
+        discountPercent: 0,
       });
     }
     console.log(`Seeded ${count} products.`);
@@ -66,6 +70,7 @@ class Store {
     const newProduct: Product = {
       id: faker.string.uuid(),
       ...data,
+      discountPercent: data.discountPercent ?? 0,
     };
     this.products.push(newProduct);
     return newProduct;
@@ -88,10 +93,9 @@ class Store {
   }
 
   bulkUpdatePrice(ids: string[], discountPercent: number) {
-    const multiplier = 1 - (discountPercent / 100);
     this.products = this.products.map(p => {
       if (ids.includes(p.id)) {
-        return { ...p, price: Number((p.price * multiplier).toFixed(2)) };
+        return { ...p, discountPercent };
       }
       return p;
     });
