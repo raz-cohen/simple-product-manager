@@ -1,0 +1,65 @@
+Full Stack Web Development Challenge
+
+You have about 2 days for this exercise. focus on writing clear, maintainable, and working code.
+
+We are interested in how you apply your skills, not what you can memorize.
+
+Problem Statement
+You are building a very simple product catalog system with two types of users:
+Customers – Can browse products.
+Admin – Can manage the products catalogue.
+Your goal is to build a small Node.js backend (Express) and a React frontend that talk to each other.
+
+Requirements
+Backend (Node.js)
+Implement an API with Express (or a framework of your choice) exposing these endpoints:
+GET /api/products — Returns a paginated list of products.
+GET /api/products/:id — Returns full details for a specific product.
+POST /api/products — Add a new product.
+PUT /api/products/:id — Update an existing product.
+DELETE /api/products/:id — Delete a product.
+
+Store product data in-memory (you may generate a dataset of ~50-100 products programmatically on server start). Each product should have:
+id (UUID or incremental ID)
+name (string)
+price (number)
+category (string)
+description (string)
+
+Frontend (React)
+Customer-facing catalog (public)
+Route: /
+Displays a paginated list of products fetched from the API
+Includes a search box to filter by name
+Clicking a product shows a details view with all fields
+Admin dashboard (private)
+Route: /admin
+Displays a list of products with pagination
+Supports:
+Adding a new product (form → POST)
+Editing an existing product (form → PUT)
+Deleting a product (button → DELETE)
+(The admin UI can be minimal — forms and buttons are enough. The focus is functionality, not styling.)
+
+
+
+
+
+
+
+
+
+
+Bulk Price Update Feature
+The admin should be able to select multiple products and apply a bulk discount (e.g. 20% off).
+Add a feature so that a manager can select multiple products in the list, enter a discount percentage, and apply it. The UI should reflect the changes immediately.
+Backend:
+Add PUT /api/products/bulk-update-price → Accepts { ids: string[], discountPercent: number }
+Frontend:
+Allow selecting multiple products via checkboxes.
+Add an input for discount percentage and a button to apply it.
+Update the UI with new prices without a full page reload.
+
+
+
+
