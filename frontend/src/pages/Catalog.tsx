@@ -4,15 +4,18 @@ import { Link } from 'react-router-dom';
 import { SearchBar } from '../components/SearchBar';
 import { ProductGrid } from '../components/ProductGrid';
 import { Pagination } from '../components/Pagination';
+import { useDebounce } from '../hooks/useDebounce';
 
 export const Catalog: React.FC = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const { data, isLoading, isError } = useProducts({ page, limit: 12, search });
+  const debouncedSearch = useDebounce(search, 500);
+
+  const { data, isLoading, isError } = useProducts({ page, limit: 12, search: debouncedSearch });
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
-    setPage(1);
+    setPage(1); // Reset to page 1 immediately when user types
   }, []);
 
   const handlePageChange = useCallback((newPage: number) => {
